@@ -152,6 +152,7 @@ local KINDS: Table<string, KindLook> = {
 	admin_grant = { icon = "shield", label = "Администратор" },
 	purchase_bonus_reward = { icon = "gift", label = "Подарочные бонусы" },
 	refund_purchase_bonus_reward = { icon = "undo", label = "Возврат подарочных бонусов" },
+	coupon_bonus = { icon = "gift", label = "Бонусы по купону" },
 	system_adjustment = { icon = "wallet", label = "Перенос баланса" },
 }
 local OTHER_KIND: KindLook = { icon = "wallet", label = "Операция" }

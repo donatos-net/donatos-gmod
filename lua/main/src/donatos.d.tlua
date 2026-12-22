@@ -194,6 +194,12 @@ interface DonatosServerApi {
 			item: { id: number; name: string; variant?: DonatosGoodsVariant };
 		};
 	};
+	["player:redeem-coupon"]: {
+		-- Case, spaces and dashes in `code` don't matter.
+		input: { playerExternalId: string; code: string };
+		-- The bonuses credited, and the balance with them.
+		output: { amount: number; balance: number };
+	};
 	["player:freeze-active-item"]: {
 		input: { playerId: number; itemId: number };
 		output: boolean;
@@ -272,6 +278,10 @@ interface DonatosServerActions {
 	paymentMethodLink: {
 		input: { orderId: number; method: string };
 		output: DonatosActionResult<DonatosServerApi["server:payment-method-link"]["output"]>;
+	};
+	redeemCoupon: {
+		input: { code: string };
+		output: DonatosActionResult<DonatosServerApi["player:redeem-coupon"]["output"]>;
 	};
 	getOnlinePlayers: { input: nil; output: DonatosActionResult<DonatosOnlinePlayer[]> };
 	getHistory: { input: { cursor?: number }; output: DonatosActionResult<DonatosHistoryPage> };
@@ -392,6 +402,7 @@ interface DLabel {
 
 interface DTextEntry {
 	OnChange(self: DTextEntry): void;
+	OnEnter(self: DTextEntry): void;
 }
 
 -- Created by garrysmod/lua/vgui/dvscrollbar.lua; not documented on the wiki.

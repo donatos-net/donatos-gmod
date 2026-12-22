@@ -993,6 +993,93 @@ local function topUp(ctx: DonatosMenuContext, preset?: number)
 	end, true)
 end
 
+------------------------------------------------------------------------------ coupons
+
+-- Asks for a coupon's code and redeems it. An error shows under the field, keeping the code.
+local function redeemCoupon(ctx: DonatosMenuContext)
+	local submit: DonatosUiButton = { label = "Активировать", disabled = true }
+	local codeEntry: DTextEntry | nil = nil
+
+	ctx.dialogs.show({
+		title = "Активировать купон",
+		description = "Введите код, и бонусы сразу придут на баланс.",
+		actions = { cancelAction(ctx), submit },
+		body = function(parent: Panel, relayout: () => void): DonatosUiBlock
+			local panel = widgets.blankPanel(parent)
+			local field, entry = widgets.textEntry(panel, "Код купона", false)
+			codeEntry = entry
+			local errorText: string | nil = nil
+			local errorOptions: DonatosUiTextOptions = { text = "", font = theme.font("small"), color = colors.danger, lineHeight = 18 }
+			local errorBlock = widgets.text(panel, errorOptions)
+
+			local function setError(message: string | nil)
+				if errorText ~= message then
+					errorText = message
+					relayout()
+				end
+			end
+
+			local function redeem()
+				local code = string.Trim(entry:GetValue())
+				if submit.pending or code == "" then
+					return
+				end
+				submit.pending = true
+				setError(nil)
+				netMessage.toServer("redeemCoupon", { code = code }, function(result)
+					submit.pending = false
+					-- Closed meanwhile: the balance and its toast tell the player.
+					if not IsValid(panel) then
+						return
+					end
+					if not result.success then
+						setError(result.error ~= "" and result.error or DEFAULT_ERROR)
+						return
+					end
+					local amount, balance = result.data.amount, result.data.balance
+					ctx.dialogs.show({
+						title = "Купон активирован",
+						description = `Начислено ${formatNumber(amount)} ${bonuses(amount)}. На балансе теперь ${formatNumber(balance)} ${bonuses(balance)}.`,
+						actions = { { label = "Готово", onClick = ctx.dialogs.close } },
+					})
+				end)
+			end
+
+			submit.onClick = redeem
+			entry.OnEnter = redeem
+			entry.OnChange = function(self: DTextEntry)
+				submit.disabled = string.Trim(self:GetValue()) == ""
+				setError(nil)
+			end
+
+			return {
+				panel = panel,
+				layout = function(width: number): number
+					local height = px(44)
+					field:SetPos(0, 0)
+					field:SetSize(width, height)
+					local message = errorText
+					errorBlock.panel:SetVisible(message ~= nil)
+					if message ~= nil then
+						errorOptions.text = message
+						local h = errorBlock.layout(width)
+						errorBlock.panel:SetPos(0, height + px(8))
+						errorBlock.panel:SetSize(width, h)
+						height = height + px(8) + h
+					end
+					return height
+				end,
+			}
+		end,
+	})
+
+	-- Once the dialog is showing: a hidden entry can't take the focus.
+	local entry = codeEntry as DTextEntry | nil
+	if entry ~= nil then
+		entry:RequestFocus()
+	end
+end
+
 ------------------------------------------------------------------------------ page parts
 
 interface DonatosEmptyState {
@@ -1082,6 +1169,7 @@ return {
 	showError = showError,
 	cancelAction = cancelAction,
 	topUp = topUp,
+	redeemCoupon = redeemCoupon,
 	emptyState = emptyState,
 	loading = loading,
 }

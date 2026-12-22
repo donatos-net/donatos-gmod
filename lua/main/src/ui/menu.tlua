@@ -92,7 +92,7 @@ local indicatorX = theme.tween(0)
 local indicatorW = theme.tween(0)
 
 local render: () => void = function() end
--- The account popover under the bar's balance: the player, a top-up and the colour scheme,
+-- The account popover under the bar's balance: the player, a top-up, a coupon and the colour scheme,
 -- which each player picks for themselves (kept between sessions). A scheme picked shows at
 -- once: the colours change in place and the bar and page are built again from them, with the
 -- popover still open over them.
@@ -133,7 +133,21 @@ local function openAccount(anchor: Panel, ctx: DonatosMenuContext)
 		})
 		topUp:SetPos(pad, y)
 		topUp:SetWide(width - pad * 2)
-		y = y + topUp:GetTall() + pad
+		y = y + topUp:GetTall() + px(8)
+
+		local coupon = widgets.button(parent, {
+			label = "Активировать купон",
+			icon = "gift",
+			variant = "secondary",
+			disabled = steamID64() == nil,
+			onClick = function()
+				widgets.closeDropdown()
+				views.redeemCoupon(ctx)
+			end,
+		})
+		coupon:SetPos(pad, y)
+		coupon:SetWide(width - pad * 2)
+		y = y + coupon:GetTall() + pad
 
 		local line = widgets.painted(parent, 1, function(w: number, h: number)
 			surface.SetDrawColor(colors.separator)

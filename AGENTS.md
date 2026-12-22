@@ -66,6 +66,8 @@ mise.toml                      # bun, plus luajit + sqlite for the tests
   The frame is built once and kept hidden; each render rebuilds the top bar and page from state.
 - Pages: shop, «Мои предметы», «История». Layout uses blocks (`{ panel, layout(width) -> height }`)
   from `widgets.tlua` rather than docking. Dialogs stack (`widgets.dialogHost`).
+- Coupons are redeemed from the account popover under the balance (`views.redeemCoupon`). The
+  action sends the SteamID, not our player id, as the API creates a player it has never seen.
 - Menu actions: `donatos.NetMessageToServer(action, data, callback)`, typed by
   `DonatosServerActions`, handled in `donatos/net/server.tlua`.
 - Scroll areas are our own (`widgets.scroll`): servers patch `DVScrollBar`.

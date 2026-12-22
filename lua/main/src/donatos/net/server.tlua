@@ -28,10 +28,18 @@ local UNAVAILABLE: { [K in DonatosUnavailableReason]: string } = {
 	notSetUp = "Ошибка: предмет не настроен. Обратитесь к администратору сервера.",
 }
 local HISTORY_PAGE_SIZE = 20
+-- The API's own limit on a coupon code; longer, it would answer with a validation error.
+local COUPON_CODE_MAX = 64
 -- The start of the API's error when `expectedPrice` no longer matches the variant's price.
 local PRICE_CHANGED = "Цена товара изменилась"
 -- Instead of that error when the server could not get the new price either.
 local PRICE_CHANGED_RETRY = "Цена товара изменилась. Откройте меню заново через минуту."
+
+-- Whether `error` is from an API without the requested action: it rejects the action's name as
+-- an invalid parameter.
+local function isUnknownAction(error: string | nil): boolean
+	return error ~= nil and string.find(error, "\"action\"", 1, true) ~= nil
+end
 
 local function findInventoryItem(ply: Player, id: number): DonatosInventoryItem | nil
 	for _, inventoryItem in ipairs(ply:Donatos():GetInventoryItems()) do
@@ -189,6 +197,35 @@ local handlers: ServerActionHandlers = {
 		if data == nil then
 			return err(error)
 		end
+
+		return ok(data)
+	end,
+
+	redeemCoupon = suspend function(ply, input)
+		-- Off the wire, so it may be anything.
+		local typed = input and input.code as unknown
+		local code = type(typed) == "string" and string.Trim(typed) or ""
+		if code == "" then
+			return err("Введите код купона.")
+		elseif #code > COUPON_CODE_MAX then
+			return err("Купон не найден")
+		end
+
+		-- By SteamID, not our id: the API creates a player it has never seen.
+		local data, error = serverApi.request("player:redeem-coupon", {
+			playerExternalId = ply:SteamID64(),
+			code = code,
+		})
+
+		if data == nil then
+			if isUnknownAction(error) then
+				return err("Купоны пока недоступны")
+			end
+			return err(error)
+		end
+
+		-- Syncs the new balance, with the chat message and sound any top-up has.
+		serverPlayer.of(ply):loadRemoteData()
 
 		return ok(data)
 	end,
@@ -419,8 +456,7 @@ local handlers: ServerActionHandlers = {
 		})
 
 		if data == nil then
-			-- An API without the action rejects its name as an invalid parameter.
-			if error ~= nil and string.find(error, "\"action\"", 1, true) ~= nil then
+			if isUnknownAction(error) then
 				return err("История операций пока недоступна")
 			end
 			return err(error)
